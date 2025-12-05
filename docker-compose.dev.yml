@@ -1,0 +1,54 @@
+# ===========================================
+# LDesign NestJS API - 开发环境 Docker Compose 配置
+# ===========================================
+
+version: '3.8'
+
+services:
+  # MySQL 数据库 (开发环境)
+  mysql:
+    image: mysql:8.0
+    container_name: ldesign-mysql-dev
+    restart: unless-stopped
+    ports:
+      - "3306:3306"
+    environment:
+      - MYSQL_ROOT_PASSWORD=password
+      - MYSQL_DATABASE=ldesign
+    volumes:
+      - mysql-dev-data:/var/lib/mysql
+    command: --default-authentication-plugin=mysql_native_password --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    networks:
+      - ldesign-dev-network
+
+  # Redis 缓存 (开发环境)
+  redis:
+    image: redis:7-alpine
+    container_name: ldesign-redis-dev
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-dev-data:/data
+    networks:
+      - ldesign-dev-network
+
+  # Adminer - 数据库管理工具
+  adminer:
+    image: adminer:latest
+    container_name: ldesign-adminer
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    depends_on:
+      - mysql
+    networks:
+      - ldesign-dev-network
+
+volumes:
+  mysql-dev-data:
+  redis-dev-data:
+
+networks:
+  ldesign-dev-network:
+    driver: bridge

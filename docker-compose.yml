@@ -1,0 +1,74 @@
+# ===========================================
+# LDesign NestJS API - Docker Compose 配置
+# ===========================================
+
+version: '3.8'
+
+services:
+  # NestJS API 服务
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ldesign-api
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-3000}:3000"
+    environment:
+      - NODE_ENV=production
+      - DB_TYPE=${DB_TYPE:-mysql}
+      - MYSQL_HOST=mysql
+      - MYSQL_PORT=3306
+      - MYSQL_USERNAME=${MYSQL_USERNAME:-root}
+      - MYSQL_PASSWORD=${MYSQL_PASSWORD:-password}
+      - MYSQL_DATABASE=${MYSQL_DATABASE:-ldesign}
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - JWT_SECRET=${JWT_SECRET:-your-secret-key}
+      - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET:-your-refresh-secret}
+    volumes:
+      - ./data:/app/data
+      - ./logs:/app/logs
+      - ./uploads:/app/uploads
+    depends_on:
+      - mysql
+      - redis
+    networks:
+      - ldesign-network
+
+  # MySQL 数据库
+  mysql:
+    image: mysql:8.0
+    container_name: ldesign-mysql
+    restart: unless-stopped
+    ports:
+      - "${MYSQL_PORT:-3306}:3306"
+    environment:
+      - MYSQL_ROOT_PASSWORD=${MYSQL_PASSWORD:-password}
+      - MYSQL_DATABASE=${MYSQL_DATABASE:-ldesign}
+    volumes:
+      - mysql-data:/var/lib/mysql
+    command: --default-authentication-plugin=mysql_native_password --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    networks:
+      - ldesign-network
+
+  # Redis 缓存
+  redis:
+    image: redis:7-alpine
+    container_name: ldesign-redis
+    restart: unless-stopped
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis-data:/data
+    command: redis-server --appendonly yes
+    networks:
+      - ldesign-network
+
+volumes:
+  mysql-data:
+  redis-data:
+
+networks:
+  ldesign-network:
+    driver: bridge
